@@ -25,7 +25,7 @@ interface ARIBNativeBridge {
 declare global {
   interface Window {
     ARIBNative?: ARIBNativeBridge;
-    HonorebiB24?: {
+    aribb24?: {
       start: (json: string) => boolean;
       setUserVisible: (visible: boolean) => boolean;
       pushChunkBase64: (base64: string) => boolean;
@@ -594,7 +594,7 @@ window.addEventListener('message', (event: MessageEvent) => {
   }
 });
 
-window.HonorebiB24 = {
+window.aribb24 = {
   start(json: string) {
     return startSession(JSON.parse(json));
   },

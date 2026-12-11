@@ -18,7 +18,7 @@ interface B60NativeBridge {
 declare global {
   interface Window {
     __ARIB_HTML5_INSTALL__?: (target: RuntimeWindow) => void;
-    KomorebiB60?: {
+    aribb60?: {
       start: (json: string) => boolean;
       updateProgramInfo: (json: string) => boolean;
       updateBroadcastClock: (json: string) => boolean;
@@ -236,7 +236,7 @@ function applyBroadcastClock(broadcastClock: Record<string, unknown> | null | un
   host.setBroadcastClock(broadcastClock as Parameters<typeof host.setBroadcastClock>[0]);
 }
 
-window.KomorebiB60 = {
+window.aribb60 = {
   start(json: string) {
     const payload = JSON.parse(json) as {
       entryPath?: string;
