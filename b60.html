@@ -5,7 +5,12 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
   <style>
     html, body, #viewport { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #000; }
+    html[data-native-video], html[data-native-video] body, html[data-native-video] #viewport {
+      background: transparent !important;
+    }
     #viewport { position: relative; contain: layout style size; }
+    #native-stage { position: absolute; inset: 0; pointer-events: none; }
+    #native-stage > div { position: absolute; }
     #broadcast {
       position: absolute;
       left: 0;
@@ -13,7 +18,6 @@
       border: 0;
       transform-origin: top left;
       background: transparent;
-      will-change: transform;
       contain: strict;
     }
     #status {
@@ -37,6 +41,7 @@
 </head>
 <body>
   <div id="viewport">
+    <div id="native-stage" hidden><div></div><div></div><div></div><div></div></div>
     <iframe id="broadcast"></iframe>
     <div id="status">データ放送を受信中…</div>
   </div>

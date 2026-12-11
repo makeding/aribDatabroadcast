@@ -34,9 +34,39 @@ declare global {
 const nativeBridge = (): B60NativeBridge | undefined =>
   (window as unknown as { ARIBNative?: B60NativeBridge }).ARIBNative;
 
+if (nativeBridge()?.onMediaPlane) document.documentElement.dataset.nativeVideo = '';
+
 const iframe = document.querySelector<HTMLIFrameElement>('#broadcast')!;
 const viewport = document.querySelector<HTMLDivElement>('#viewport')!;
 const statusEl = document.querySelector<HTMLDivElement>('#status')!;
+const nativeStage = document.querySelector<HTMLDivElement>('#native-stage')!;
+const stageRegions = Array.from(nativeStage.children) as HTMLDivElement[];
+
+if (nativeBridge()?.onMediaPlane) {
+  const updateStageColor = () => {
+    for (const region of stageRegions) region.style.backgroundColor = viewport.style.backgroundColor || '#000';
+  };
+  new MutationObserver(updateStageColor).observe(viewport, { attributes: true, attributeFilter: ['style'] });
+  updateStageColor();
+}
+
+function updateNativeStage(plane: AribMediaPlane): void {
+  nativeStage.hidden = !plane.visible;
+  if (!plane.visible) return;
+  const left = plane.x / plane.screenWidth * 100;
+  const top = plane.y / plane.screenHeight * 100;
+  const right = (plane.x + plane.width) / plane.screenWidth * 100;
+  const bottom = (plane.y + plane.height) / plane.screenHeight * 100;
+  const rectangles = [
+    [0, 0, 100, top], [0, bottom, 100, 100 - bottom],
+    [0, top, left, bottom - top], [right, top, 100 - right, bottom - top],
+  ];
+  rectangles.forEach(([x, y, width, height], index) => {
+    Object.assign(stageRegions[index].style, {
+      left: `${x}%`, top: `${y}%`, width: `${width}%`, height: `${height}%`,
+    });
+  });
+}
 
 let currentEntry = '';
 let currentUrlIsBlank = false;
@@ -71,6 +101,7 @@ function reportMediaPlane(plane: AribMediaPlane): void {
   const serialized = JSON.stringify(plane);
   if (serialized === lastPlaneJson) return;
   lastPlaneJson = serialized;
+  updateNativeStage(plane);
   nativeBridge()!.onMediaPlane!(serialized);
 }
 
@@ -84,6 +115,7 @@ const mediaPlaneAdapter = {
   },
   unmountMediaPlane(reason: AribMediaPlaneUnmountReason): void {
     lastPlaneJson = '';
+    nativeStage.hidden = true;
     nativeBridge()?.onMediaPlaneUnmounted?.(String(reason));
   },
 };
@@ -152,7 +184,7 @@ const host = new TvAribReceiverHost({
       runtimeInstalled = false;
       lastPlaneJson = '';
       pendingKeys.splice(0);
-      nativeBridge()?.onApplicationExited?.();
+      if (currentEntry) nativeBridge()?.onApplicationExited?.();
     }
     if (event.type === 'error') {
       console.error('[HonorebiB60] runtime error:', event.message);

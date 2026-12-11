@@ -77,7 +77,7 @@ const REMOTE_KEY_TO_ARIB: Record<string, AribKeyCode> = {
 };
 
 const viewport = document.querySelector<HTMLDivElement>('#viewport')!;
-const container = document.querySelector<HTMLDivElement>('#bml-container')!;
+let container = document.querySelector<HTMLDivElement>('#bml-container')!;
 const statusEl = document.querySelector<HTMLDivElement>('#status')!;
 
 // Silence verbose web-bml console chatter in release builds to avoid WebView IPC overhead.
@@ -96,6 +96,7 @@ let userVisible = true;
 let isInvisible = false;
 let hasLoadedOnce = false;
 let loadComplete = false;
+let documentLoading = false;
 let pendingInitialData = false;
 const waitForBmlLoadComplete = Boolean(window.ARIBNative?.bmlLoadComplete?.());
 let hasShownVisiblePage = false;
@@ -278,7 +279,7 @@ function scheduleVisibleSettle(browser: BMLBrowser): void {
 }
 
 function scheduleAutoEnterData(browser: BMLBrowser, delayMs: number): void {
-  if (!loadComplete || !userVisible || hasShownVisiblePage || autoEnterAttempts >= MAX_AUTO_ENTER_ATTEMPTS) return;
+  if (waitForBmlLoadComplete || !loadComplete || !userVisible || hasShownVisiblePage || autoEnterAttempts >= MAX_AUTO_ENTER_ATTEMPTS) return;
   if (autoEnterTimer !== null) clearTimeout(autoEnterTimer);
   autoEnterTimer = window.setTimeout(() => {
     autoEnterTimer = null;
@@ -309,6 +310,9 @@ function destroySession(): void {
       // ignore
     }
     bmlBrowser = null;
+    const replacement = container.cloneNode(false) as HTMLDivElement;
+    container.replaceWith(replacement);
+    container = replacement;
   }
   container.innerHTML = '';
   container.classList.remove('invisible');
@@ -316,6 +320,7 @@ function destroySession(): void {
   isInvisible = false;
   hasLoadedOnce = false;
   loadComplete = false;
+  documentLoading = false;
   pendingInitialData = false;
   hasShownVisiblePage = false;
   autoEnterAttempts = 0;
@@ -448,6 +453,7 @@ function startSession(config: {
   updateScale();
 
   browser.addEventListener('load', (event) => {
+    documentLoading = true;
     hasLoadedOnce = true;
     loadComplete = !waitForBmlLoadComplete;
     bmlWidth = event.detail.resolution.width || 960;
@@ -460,6 +466,7 @@ function startSession(config: {
   });
 
   (browser as unknown as EventTarget).addEventListener('loadcomplete', () => {
+    documentLoading = false;
     if (!waitForBmlLoadComplete) return;
     loadComplete = true;
     if (pendingInitialData) {
@@ -487,7 +494,7 @@ function startSession(config: {
       if (userVisible) {
         window.ARIBNative?.onMediaPlaneUnmounted?.('invisible');
       }
-      if (hasShownVisiblePage && userVisible) {
+      if (hasShownVisiblePage && userVisible && !documentLoading) {
         window.ARIBNative?.onBlankModeChanged?.(true);
       } else if (!hasShownVisiblePage) {
         autoEnterAttempts = 0;
@@ -510,15 +517,14 @@ function startSession(config: {
   browser.addEventListener('videochanged', (event) => {
     if (!isInvisible) {
       const rect = event.detail.boundingRect;
-      // event.detail.boundingRect is in BML logical coordinates (bmlWidth x bmlHeight, e.g. 960x540),
-      // while getVideoElement().getBoundingClientRect() is in viewport CSS pixels.
-      // Compare against bmlWidth/bmlHeight so a 960x540 fullscreen startup flash isn't mistaken for a cutout.
+      const logicalRect = event.detail.clientRect;
       const isCutout =
         bmlWidth > 0 &&
         bmlHeight > 0 &&
-        rect.width > 1 &&
-        rect.height > 1 &&
-        (rect.width < bmlWidth * 0.96 || rect.height < bmlHeight * 0.96);
+        logicalRect.right - logicalRect.left > 1 &&
+        logicalRect.bottom - logicalRect.top > 1 &&
+        (logicalRect.right - logicalRect.left < bmlWidth * 0.96 ||
+         logicalRect.bottom - logicalRect.top < bmlHeight * 0.96);
       if (isCutout) {
         if (visibleSettleTimer !== null) {
           clearTimeout(visibleSettleTimer);
