@@ -1,6 +1,6 @@
 blockExoticSubdeps: false
 minimumReleaseAgeExclude:
   - libaribromsound@0.1.0
-  - libaribhtml5@0.2.2
+  - libaribhtml5@0.2.3
 onlyBuiltDependencies:
   - esbuild

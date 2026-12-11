@@ -8,8 +8,8 @@
   },
   "dependencies": {
     "buffer": "^6.0.3",
-    "libaribhtml5": "0.2.2",
-    "web-bml": "github:makeding/web-bml#8f7d45c3af00eb323bdc857b6897776da1a57e50"
+    "libaribhtml5": "0.2.3",
+    "web-bml": "github:makeding/web-bml#c397de72cee4c193598e2cd9bcd64bf8d4d4d6f7"
   },
   "devDependencies": {
     "typescript": "6.0.3",
